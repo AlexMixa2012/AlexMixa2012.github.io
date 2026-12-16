@@ -21,6 +21,11 @@ body:has(#switch:checked) {
     --color4n: #0b0b0b;
 }
 
+html {
+    -webkit-text-size-adjust: 100%; /* iOS не раздувает шрифт при повороте телефона */
+    text-size-adjust: 100%;
+}
+
 *{
     margin: 0;
     box-sizing: border-box; /* Чтобы padding и border не взрывали ширину элементов */
@@ -28,7 +33,12 @@ body:has(#switch:checked) {
 
 body {
     background-color: var(--color1);
-    overflow: hidden; /* Убирает главный ползунок браузера справа и запрещает сдвиг страницы */
+    /* Страница - колонка: шапка сверху, main забирает всё свободное место, footer внизу.
+       Раньше тут стоял overflow: hidden, из-за него страницы нельзя было прокрутить. */
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh; /* dvh - чтобы на телефоне не мешала адресная строка браузера */
 }
 
 header{
@@ -37,6 +47,7 @@ header{
     justify-content: space-between;
     align-items: center;
     width: 100%;
+    flex: none;         /* Шапка никогда не сжимается */
     padding: 10px 20px; /* Внутренние отступы вместо жестких left */
 }
 
@@ -81,11 +92,16 @@ a:hover{
 .map {
     width: 70%; /* Карта всегда будет занимать ровно 70% ширины */
     background-color: white;
+    position: relative;
 }
 
 .map iframe {
+    position: absolute; /* iframe железно занимает весь контейнер .map, какой бы высоты он ни был */
+    top: 0;
+    left: 0;
     width: 100%;
-    height: 100%; /* Теперь iframe железно займет всю высоту контейнера .map */
+    height: 100%;
+    border: 0;
     display: block;
 }
 
@@ -102,10 +118,26 @@ main {
     align-items: stretch; /* Это заставляет оба блока быть строго одной высоты */
     flex-direction: row;
     width: 100%;
-    height: calc(100vh - 68px); /* Карта и текст займут всё окно браузера минус высота шапки */
-    overflow: hidden; /* Уберет общую полосу прокрутки у страницы */
+    flex: 1 0 auto; /* Занимает всё место под шапкой и растёт вместе с контентом - страница прокручивается */
 }
 
+/* <center> на странице с линиями всегда на всю ширину main, чтобы 30% считались от окна */
+main > center {
+    width: 100%;
+}
+
+/* Главная страница: карта и текст занимают ровно окно браузера под шапкой.
+   Высота шапки считается сама (раньше был жёсткий 68px, а шапка ~100px - карта обрезалась снизу). */
+body.home {
+    height: 100vh;
+    height: 100dvh;
+}
+
+body.home main {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+}
 
 .info {
     width: 30%; /* Текст всегда будет занимать ровно 30% ширины */
@@ -115,7 +147,9 @@ main {
     font-weight: 700;
     font-style: italic;
     font-size: 16px;
-    overflow: hidden;         /* Оставляем прокрутку рабочей */
+    overflow-x: hidden;
+    overflow-y: auto;          /* Текст прокручивается, а не обрезается (ползунок скрыт ниже) */
+    overflow-wrap: break-word; /* Длинные слова и почта не вылезают за колонку */
     scrollbar-width: none;     /* Скрывает ползунок в Firefox */
     -ms-overflow-style: none;  /* Скрывает ползунок в старых IE/Edge */
 }
@@ -133,12 +167,16 @@ main {
     font-size: 16px;
 }
 
-.text:hover{
-    color: black;
-    font-family: "Courier Prime", monospace;
-    font-weight: 400;
-    font-style: normal;
-    font-size: 18px;
+/* Увеличение текста при наведении - только для мыши. На телефоне "залипший" hover
+   после касания дёргал бы текст и всю страницу при прокрутке. */
+@media (hover: hover) and (pointer: fine) {
+    .text:hover{
+        color: black;
+        font-family: "Courier Prime", monospace;
+        font-weight: 400;
+        font-style: normal;
+        font-size: 18px;
+    }
 }
 
 input{
@@ -192,19 +230,37 @@ footer{
     nav {
         width: 100%;
         justify-content: space-around;
+        flex-wrap: wrap; /* На узких телефонах (320-360px) две ссылки переходят на вторую строку, а не вылезают за экран */
+        gap: 8px 20px;
     }
 
-    main {
+    /* На телефоне страница прокручивается целиком, высота по контенту */
+    body.home {
+        height: auto;
+    }
+
+    main,
+    body.home main {
         flex-direction: column; /* Текст и Карта встают друг под друга, а не в ряд */
+        flex: 1 0 auto;
+        overflow: visible;
+    }
+
+    .info {
+        width: 100%; /* Раньше оставалось 30% и текст превращался в узкую полоску */
+        overflow: visible;
+    }
+
+    .imghistory {
+        width: 60%; /* Фото того же размера в пикселях, что и на компьютере */
     }
 
     .map {
         width: 100%;
-        height: 50vh ; /* Уменьшаем высоту карты на телефонах, чтобы было удобно скроллить */
-    }
-    
-    .map iframe {
-        height: 100%;
+        height: 50vh; /* Уменьшаем высоту карты на телефонах, чтобы было удобно скроллить */
+        height: 50dvh;
+        min-height: 320px;
+        flex-shrink: 0;
     }
 }
 
